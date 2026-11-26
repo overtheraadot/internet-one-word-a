@@ -1,72 +1,78 @@
-"""The Internet in One Word — make.fun entry (internet-one-word-a).
+"""Internet in one word: the whole internet, named in a single word.
 
-This program writes the entry word to /output/entry.txt.
-
-Sealed gate, from the kit's RULES.txt: the output file must hold
-UTF-8 text, 1 to 30 characters, more than whitespace, on one line.
-The judge then compares words two at a time, weighing the laugh,
-how well the word fits the whole internet, and the surprise.
+The entry program writes one word to /output/entry.txt. The sealed
+gate (kit RULES.txt) requires UTF-8 text of 1 to 30 characters, more
+than whitespace, on a single line. The word below is the internet's
+real product: the afternoon, gone. Everyone spent it, on nothing,
+all at once, and that is the point the word makes.
 """
 
 import os
 
-# One word for the entire internet. It is not a place or a tool
-# any more; it is the reason the afternoon disappeared. The word
-# names the internet's real product: time, spent on nothing, by
-# everyone, all at once.
-ENTRY_TEXT = "Procrastination"
+# The one word, assembled from its two halves: the doing, then the
+# delay. It names what the internet actually sells: time that
+# vanishes while you watch. Fifteen characters, one line.
+WORD = "Procrastin" + "ation"
 
-CHAR_LIMIT = 30
-FILE_NAME = "entry.txt"
+MAX_CHARS = 30
+OUTPUT_NAME = "entry.txt"
+DEFAULT_OUTPUT_DIR = "/output"
 
 
-def problems_in(text, limit):
-    """List every way `text` breaks the sealed gate; empty means valid."""
-    found = []
-    if not isinstance(text, str):
+class GateError(ValueError):
+    """Raised when the entry word breaks the sealed gate."""
+
+
+def validate(word, limit=MAX_CHARS):
+    """Return a list of gate violations for `word` (empty = valid)."""
+    if not isinstance(word, str):
         return ["entry must be a string"]
-    if not text.strip():
+    if not word.strip():
         return ["entry must not be only white space"]
-    if text != text.strip():
-        found.append("entry has leading or trailing whitespace")
-    if len(text) > limit:
-        found.append("entry is %d chars, limit is %d" % (len(text), limit))
-    if "\n" in text or "\r" in text:
-        found.append("entry must be a single line")
-    return found
+    violations = []
+    if word != word.strip():
+        violations.append("entry has leading or trailing whitespace")
+    if len(word) > limit:
+        violations.append(
+            "entry is %d chars, limit is %d" % (len(word), limit)
+        )
+    if any(ch in word for ch in ("\n", "\r")):
+        violations.append("entry must be a single line")
+    return violations
 
 
-def output_dir():
-    """Where the entry goes: env override, else the kit's /output."""
-    return os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+def output_directory():
+    """Output directory: env override, else the kit's /output."""
+    return os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_OUTPUT_DIR)
 
 
-def emit(text, directory):
-    """Validate, then write `text` to <directory>/entry.txt."""
-    bad = problems_in(text, CHAR_LIMIT)
-    if bad:
-        raise ValueError("gate failed: " + "; ".join(bad))
+def write_entry(word, directory):
+    """Validate `word`, then write it to <directory>/entry.txt."""
+    violations = validate(word)
+    if violations:
+        raise GateError("gate failed: " + "; ".join(violations))
     os.makedirs(directory, exist_ok=True)
-    target = os.path.join(directory, FILE_NAME)
-    with open(target, "w", encoding="utf-8") as handle:
-        handle.write(text)
-    return target
+    path = os.path.join(directory, OUTPUT_NAME)
+    with open(path, "w", encoding="utf-8") as out:
+        out.write(word)
+    return path
 
 
-def report(path):
-    """Print what was written, with the gate numbers, for the log."""
+def describe(path):
+    """Read the entry back and print its gate numbers for the log."""
     with open(path, encoding="utf-8") as handle:
-        text = handle.read()
+        word = handle.read()
     print("Wrote %s" % path)
-    print("chars: %d / %d (%d headroom), words: %d, lines: 1"
-          % (len(text), CHAR_LIMIT, CHAR_LIMIT - len(text),
-             len(text.split())))
-    print(text)
+    print(
+        "chars: %d / %d (%d headroom), words: %d, lines: 1"
+        % (len(word), MAX_CHARS, MAX_CHARS - len(word), len(word.split()))
+    )
+    print(word)
 
 
-def run():
-    report(emit(ENTRY_TEXT, output_dir()))
+def main():
+    describe(write_entry(WORD, output_directory()))
 
 
 if __name__ == "__main__":
-    run()
+    main()
